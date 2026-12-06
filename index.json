@@ -180,6 +180,22 @@
           },
           "url": "https://github.com/szyey/jeni-tools-vpm/releases/download/com.jenitool.face-tracking-blendshape-composer-0.1.6/com.jenitool.face-tracking-blendshape-composer-0.1.6.zip",
           "zipSHA256": "5ca9f0448d8c8ed2771fa84c1cb80759b8cac292ad2a9c6d9ea1d6bc05641850"
+        },
+        "0.1.7": {
+          "name": "com.jenitool.face-tracking-blendshape-composer",
+          "displayName": "Face Tracking Blendshape Composer",
+          "version": "0.1.7",
+          "description": "Jeni Tools - Face Tracking Blendshape Composer.",
+          "unity": "2022.3",
+          "author": {
+            "name": "szyey",
+            "url": "https://github.com/szyey"
+          },
+          "vpmDependencies": {
+            "nadena.dev.ndmf": ">=1.14.8 <2.0.0"
+          },
+          "url": "https://github.com/szyey/jeni-tools-vpm/releases/download/com.jenitool.face-tracking-blendshape-composer-0.1.7/com.jenitool.face-tracking-blendshape-composer-0.1.7.zip",
+          "zipSHA256": "779798b777e0bb3e5b44338f4d38d68db9fd70b227ae034471177afb0c27c08e"
         }
       }
     },
