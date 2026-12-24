@@ -160,6 +160,22 @@
           },
           "url": "https://github.com/szyey/jeni-tools-vpm/releases/download/com.jenitool.eye-texture-adapter-0.1.7/com.jenitool.eye-texture-adapter-0.1.7.zip",
           "zipSHA256": "dad09a78db54bddf2eef1a29a28fa06d96ec75b7e1906e666476dc3696eec4b5"
+        },
+        "0.2.0": {
+          "name": "com.jenitool.eye-texture-adapter",
+          "displayName": "Eye Texture Adapter",
+          "version": "0.2.0",
+          "description": "Jeni Tools - Eye Texture Adapter.",
+          "unity": "2022.3",
+          "author": {
+            "name": "szyey",
+            "url": "https://github.com/szyey"
+          },
+          "vpmDependencies": {
+            "nadena.dev.ndmf": ">=1.14.8 <2.0.0"
+          },
+          "url": "https://github.com/szyey/jeni-tools-vpm/releases/download/com.jenitool.eye-texture-adapter-0.2.0/com.jenitool.eye-texture-adapter-0.2.0.zip",
+          "zipSHA256": "1c3b1ffc3c3238cb6cde9e329489586bfac9c783e05dc376c4308da53e456f95"
         }
       }
     },

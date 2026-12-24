@@ -35,7 +35,7 @@ Standalone package 10 is retired and has no public index entries.
 The source-side static audit and staged Unity acceptance plan are documented in
 [`TOOL_STATIC_AUDIT.md`](TOOL_STATIC_AUDIT.md).
 
-## Current versions (2026-11-27)
+## Current versions (2026-12-24)
 
 | Package | Latest |
 |---|---|
@@ -44,7 +44,7 @@ The source-side static audit and staged Unity acceptance plan are documented in
 | avatar-variant-integrator | 0.1.5 |
 | avatar-y-offset | 0.1.5 |
 | cigarette | 0.1.2 |
-| eye-texture-adapter | 0.1.7 |
+| eye-texture-adapter | 0.2.0 |
 | face-tracking-blendshape-composer | 0.1.6 |
 | facetra-prefab-exporter | 0.1.3 |
 | liltoon-material-override | 0.2.11 |
@@ -54,6 +54,7 @@ The source-side static audit and staged Unity acceptance plan are documented in
 
 ## Release notes
 
+- **2026-12-24:** `eye-texture-adapter@0.2.0`. Redesigned around mesh-measured eye dimension tables (center, 96-ray rim distances, UV) and unified into a single screen where project avatars, 10 bundled avatar profiles, and manual profiles are picked from the same list. Supports three pupil transfer modes, includes the source avatar name in saved PNG filenames, and fixes manual profile editing and selection-clearing issues.
 - **2026-11-27:** `eye-texture-adapter@0.1.7`. The tool is one tabbed window (Profile Maker and Transform) that opens on Profile Maker.
   Profiles start from a two-eye or a one-eye texture; after the first eye, the second is mirrored by shape with or without adjusting.
   Explanations are shorter and the save hint names the unfinished eye. Includes the 0.1.6 fix for warp meshes not being drawn.

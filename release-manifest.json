@@ -1,5 +1,5 @@
 {
-  "version": "0.1.7",
+  "version": "0.2.0",
   "packages": [
     {
       "name": "com.jenitool.avatar-prefab-material-exporter",
@@ -90,6 +90,12 @@
       "version": "0.1.7",
       "url": "https://github.com/szyey/jeni-tools-vpm/releases/download/com.jenitool.face-tracking-blendshape-composer-0.1.7/com.jenitool.face-tracking-blendshape-composer-0.1.7.zip",
       "zipSHA256": "779798b777e0bb3e5b44338f4d38d68db9fd70b227ae034471177afb0c27c08e"
+    },
+    {
+      "name": "com.jenitool.eye-texture-adapter",
+      "version": "0.2.0",
+      "url": "https://github.com/szyey/jeni-tools-vpm/releases/download/com.jenitool.eye-texture-adapter-0.2.0/com.jenitool.eye-texture-adapter-0.2.0.zip",
+      "zipSHA256": "1c3b1ffc3c3238cb6cde9e329489586bfac9c783e05dc376c4308da53e456f95"
     }
   ]
 }
