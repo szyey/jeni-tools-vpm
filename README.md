@@ -27,9 +27,11 @@ For tools listed in [index.json](index.json), match the suffix, for example
 [the unified package](#liltoon-package-910-integration).
 
 1. Record the installed versions in VCC or ALCOM. Remove the old dependents first, then their
-   dependencies. For manual installs, move the old tool out of `Assets/Jeni_tool` in the copy.
+   dependencies. For example, remove Avatar Reactive Motion and FaceTra Prefab Exporter before
+   their Face Tracking Blendshape Composer dependency. For a manual installation, move only
+   the old tool files out of `Assets/Jeni_tool` in the copy. Preserve generated and user assets.
 2. Add the matching current packages. Check the resolved versions in `Packages/vpm-manifest.json`.
-   Keep the original project in case an old package is no longer downloadable.
+   Check that no legacy IDs remain. Keep the original project in case the old downloads are unavailable.
 3. Open the copy in Unity and check compilation, Prefab and Scene references, and avatar builds.
    Keep the original until all checks pass.
 
@@ -152,6 +154,27 @@ under the current or legacy package IDs. The public index contains 12 package ID
 the package 10 retirement. The empty EyeWobble folder is excluded because the canonical
 implementation is in Avatar Reactive Motion. Outline, QVPenSigner, URLDisplay, and Cazalis are separate future work.
 
-Before switching an existing project, back up and remove its old
-`Assets/Jeni_tool/<tool>` copy manually. No `legacyFolders` deletion is emitted,
-so installing a package cannot silently delete user assets.
+VPM does not remove the old manual installation. Check the copy for duplicate scripts
+before opening Unity.
+
+## Release checklist
+
+1. Build in the external source workspace. Record its source revision and the
+   build tooling used in the GitHub release notes.
+2. Add the new ID/version to `index.json` and `release-manifest.json`. Before
+   publishing, run `python3 tools/check_catalog.py --zip-dir /path/to/built/zips`.
+   The verifier uses published ZIPs for versions not present in that directory.
+3. Commit the catalog entries before creating the `<package-id>-<version>` tag.
+   Publish the ZIP on that tag before merging the catalog PR so CI can verify
+   both the tag and the public download. Keep existing version entries and ZIP
+   bytes unchanged; if the bytes change, publish a new version.
+4. Verify installation and Unity import/build in a fresh project. The catalog
+   check does not replace Unity testing.
+
+The [historical mapping](#finding-the-catalog-revision-for-a-release) covers the
+first 16 tags. Leave their tag targets, ZIPs and catalog entries in place.
+
+## Usage terms
+
+This repository does not state license terms for its downloads. Contact the
+maintainer to confirm the terms that apply before redistributing or modifying them.
