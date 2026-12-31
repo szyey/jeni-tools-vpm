@@ -46,8 +46,10 @@ Keep existing tags and ZIPs unchanged. For new releases, commit both catalog fil
 then tag that commit and upload the ZIP. Do not add exceptions to the historical mapping.
 
 From a full Git clone with tags, run the following checks with Python 3.10 or newer.
-The optional ZIP check uses previously downloaded archives named `<package-id>-<version>.zip`
-and compares Unity GUIDs and assembly names across the latest stable packages.
+The optional ZIP check reads local archives named `<package-id>-<version>.zip` for every
+published release. It checks that Unity assets keep their GUIDs at the same package path
+across versions. A file can move with its `.meta`. It also checks GUID and assembly name
+collisions among the latest stable packages, including builds with SemVer metadata.
 
 ```sh
 git fetch --tags
@@ -55,6 +57,11 @@ python3 -m unittest discover -s tools
 python3 tools/check_release_records.py
 python3 tools/check_release_records.py --zip-dir /path/to/release-zips
 ```
+
+The commands above use local data after fetching the tags. In CI,
+`python3 tools/check_catalog.py --base origin/main` compares against the base commit,
+verifies the historical records and new tags, and checks the published downloads.
+Use `--zip-dir` with that command to supply local archives, with downloads for missing ZIPs.
 
 ## Build workspace
 

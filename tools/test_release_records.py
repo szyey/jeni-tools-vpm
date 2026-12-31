@@ -77,3 +77,59 @@ class ReleaseRecords(unittest.TestCase):
                 two = self.make_archive(folder, "two", "1.0.0", guid * 32, name)
                 with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, f"Duplicate {kind}"):
                     records.check_zips(one | two, folder)
+
+
+class PackageContinuity(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+
+    def zip_entry(self, version, *files, name="one"):
+        tag = f"com.jenitool.{name}-{version}"
+        entry = make_entry(name, version)
+        path = self.folder / f"{tag}.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("package.json", json.dumps({"name": entry["name"], "version": version}))
+            for filename, guid in files:
+                archive.writestr(filename, "// sample")
+                if guid is not None:
+                    archive.writestr(filename + ".meta", "guid: " + guid * 32)
+        entry["zipSHA256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return {tag: entry}
+
+    def test_changed_guid_at_same_path_is_reported_in_any_order(self):
+        before = self.zip_entry("1.0.0", ("Editor/Tool.cs", "a"))
+        after = self.zip_entry("1.1.0", ("Editor/Tool.cs", "b"))
+        for entries in (before | after, after | before):
+            with self.assertRaisesRegex(ValueError, "GUID changed.*Editor/Tool.cs"):
+                records.check_zips(entries, self.folder)
+
+    def test_file_move_with_its_meta_keeps_identity(self):
+        old = self.zip_entry("1.0.0", ("Before.cs", "a"))
+        new = self.zip_entry("1.1.0", ("After.cs", "A"))
+        self.assertEqual(records.check_zips(old | new, self.folder), 1)
+
+    def test_missing_script_meta_is_reported_on_an_old_version(self):
+        before = self.zip_entry("1.0.0", ("Editor/Tool.cs", None))
+        after = self.zip_entry("1.1.0", ("Editor/Tool.cs", "a"))
+        with self.assertRaisesRegex(ValueError, "Missing .meta.*Editor/Tool.cs"):
+            records.check_zips(before | after, self.folder)
+
+    def test_repeated_identifiers_in_one_archive_are_reported(self):
+        old = self.zip_entry("1.0.0", ("First.cs", "a"), ("Second.cs", "a"))
+        current = self.zip_entry("1.1.0", ("First.cs", "a"))
+        with self.assertRaisesRegex(ValueError, "Duplicate GUID"):
+            records.check_zips(old | current, self.folder)
+
+    def test_build_metadata_does_not_exclude_a_stable_release(self):
+        first = self.zip_entry("1.0.0+build.42", ("Tool.cs", "a"))
+        second = self.zip_entry("1.0.0", ("Other.cs", "a"), name="two")
+        with self.assertRaisesRegex(ValueError, "Duplicate GUID"):
+            records.check_zips(first | second, self.folder)
+
+    def test_prerelease_does_not_hide_the_stable_release(self):
+        one = self.zip_entry("1.0.0", ("Tool.cs", "a"))
+        rc = self.zip_entry("1.1.0-rc.1+build.42", ("Preview.cs", "b"))
+        two = self.zip_entry("1.0.0", ("Other.cs", "b"), name="two")
+        self.assertEqual(records.check_zips(one | rc | two, self.folder), 2)

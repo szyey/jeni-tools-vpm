@@ -1,8 +1,6 @@
 """Verify this repository's VPM catalog and release artifacts."""
 
 import argparse
-import hashlib
-import io
 import json
 from pathlib import Path
 import re
@@ -11,6 +9,11 @@ import sys
 from urllib.parse import quote
 from urllib.request import urlopen
 import zipfile
+
+if __package__:
+    from .check_release_records import UnityIdentifiers, check_history, verify_archive
+else:
+    from check_release_records import UnityIdentifiers, check_history, verify_archive
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,14 +78,15 @@ def read_at(ref, path):
     ))
 
 
-def verify_history(entries, base):
+def verify_history(entries, base, historical=None):
     previous = catalog_entries(read_at(base, "index.json"))
     for key, old in previous.items():
         if entries.get(key) != old:
             raise ValueError(f"Published version removed or changed: {tag_for(key)}")
     for key in entries.keys() - previous.keys():
         tag = tag_for(key)
-        ref = f"refs/tags/{tag}"
+        # A comparison base may predate some of the original 16 records.
+        ref = (historical or {}).get(tag, f"refs/tags/{tag}")
         try:
             tagged = read_at(ref, "index.json")["packages"][key[0]]["versions"][key[1]]
             manifest = read_at(ref, "release-manifest.json")
@@ -96,22 +100,6 @@ def verify_history(entries, base):
             raise ValueError(f"Release tag {tag} has a different manifest entry")
 
 
-def verify_archive(entry, contents):
-    label = tag_for((entry["name"], entry["version"]))
-    if hashlib.sha256(contents).hexdigest() != entry["zipSHA256"]:
-        raise ValueError(f"SHA-256 mismatch: {label}")
-    with zipfile.ZipFile(io.BytesIO(contents)) as archive:
-        if archive.namelist().count("package.json") != 1:
-            raise ValueError(f"Expected one root package.json: {label}")
-        package = json.loads(archive.read("package.json"))
-        for field in ("name", "version", "unity", "vpmDependencies"):
-            default = {} if field == "vpmDependencies" else None
-            if package.get(field, default) != entry.get(field, default):
-                raise ValueError(f"ZIP package.json differs on {field}: {label}")
-        if bad_member := archive.testzip():
-            raise ValueError(f"Corrupt ZIP member {bad_member}: {label}")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", help="Compare published versions and validate new tags against this Git ref")
@@ -122,8 +110,12 @@ def main():
             raise ValueError(f"ZIP directory was not found: {args.zip_dir}")
         entries = catalog_entries(json.loads((ROOT / "index.json").read_text(encoding="utf-8")))
         verify_manifest(entries, json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8")))
+        current = {tag_for(key): entry for key, entry in entries.items()}
+        identifiers = UnityIdentifiers(current)
         if args.base:
-            verify_history(entries, args.base)
+            historical = json.loads((ROOT / "catalog-history.json").read_text(encoding="utf-8"))
+            check_history(current, historical)
+            verify_history(entries, args.base, historical)
         for key, entry in entries.items():
             tag = tag_for(key)
             local = args.zip_dir / f"{tag}.zip" if args.zip_dir is not None else None
@@ -135,7 +127,7 @@ def main():
                         contents = response.read()
                 except OSError as exc:
                     raise ValueError(f"Could not fetch {tag}: {exc}") from exc
-            verify_archive(entry, contents)
+            verify_archive(entry, contents, identifiers)
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError, zipfile.BadZipFile) as exc:
         print(f"Catalog check failed: {exc}", file=sys.stderr)
         return 1

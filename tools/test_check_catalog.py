@@ -77,6 +77,17 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differs on vpmDependencies"):
             verify_archive(dict(self.entry, vpmDependencies={"nadena.dev.ndmf": "1.15.1"}), self.data)
 
+    def test_archive_rejects_different_display_metadata(self):
+        with self.assertRaisesRegex(ValueError, "differs on displayName"):
+            verify_archive(dict(self.entry, displayName="Changed"), self.data)
+
+    @patch("check_catalog.read_at")
+    def test_history_compares_a_legacy_entry_at_its_catalog_revision(self, read_at):
+        new, _ = release("1.0.1")
+        read_at.side_effect = [index(self.entry), index(new), manifest(new)]
+        verify_history(catalog_entries(index(self.entry, new)), "base", {NAME + "-1.0.1": "catalog"})
+        self.assertEqual([call.args[0] for call in read_at.call_args_list], ["base", "catalog", "catalog"])
+
     @patch("check_catalog.read_at")
     def test_history_only_checks_tags_for_new_versions(self, read_at):
         new, _ = release("1.0.1")
