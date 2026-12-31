@@ -1,23 +1,79 @@
-# Personal VPM repository builder
+# Jeni Tools for VCC / VPM
 
-`tools/build_vpm.py` packages the Jeni tools from the external `VRC_Tools` source of truth.
+This repository publishes the [package catalog](index.json), the [release manifest](release-manifest.json)
+and downloadable ZIPs. In an existing project, check the migration notes below before installing.
+
+## VCC install
+
+1. In VCC or ALCOM, open `Settings > Packages > Add Repository`.
+2. Add `https://raw.githubusercontent.com/szyey/jeni-tools-vpm/main/index.json`.
+3. Add the Jeni package you want to the project. Use the green update arrow when a newer release is available.
+
+ALCOM and VCC share the repository list. After adding the URL once, use ALCOM's
+project manager to install or update the package versions; the latest unified lilToon
+release is `com.jenitool.liltoon-material-override@0.2.11`. Since `0.2.0`, Orbit contains only
+the Orbit Asset Generator; Eye Wobble moved to Avatar Reactive Motion. The generic package menus use English,
+descriptive paths under `Tools/Jeni Tools` (with matching
+`GameObject`, `Assets/Create`, and `Jeni Tools` component roots where applicable).
+
+Register the NDMF, Modular Avatar, lilToon, and other external repositories in each project as needed.
+
+## Moving an existing project to the current package IDs
+
+Close Unity and back up the whole project, including the installed packages. Work on a copy.
+Projects that still use `com.suzuki-y0.jeni.*` cannot resolve those IDs from this catalog.
+For tools listed in [index.json](index.json), match the suffix, for example
+`com.suzuki-y0.jeni.orbit` to `com.jenitool.orbit`. The retired Preset Applicator uses
+[the unified package](#liltoon-package-910-integration).
+
+1. Record the installed versions in VCC or ALCOM. Remove the old dependents first, then their
+   dependencies. For example, remove Avatar Reactive Motion and FaceTra Prefab Exporter before
+   their Face Tracking Blendshape Composer dependency. For a manual installation, move only
+   the old tool files out of `Assets/Jeni_tool` in the copy. Preserve generated and user assets.
+2. Add the matching current packages. Check the resolved versions in `Packages/vpm-manifest.json`.
+   Check that no legacy IDs remain. Keep the original project in case the old downloads are unavailable.
+3. Open the copy in Unity and check compilation, Prefab and Scene references, and avatar builds.
+   Keep the original until all checks pass.
+
+## Finding the catalog revision for a release
+
+The first 16 releases under `com.jenitool.*` were tagged one commit before the corresponding
+catalog update. [catalog-history.json](catalog-history.json) maps each of those tag names to the
+commit containing both the published entry and the manifest row. It records the **catalog**
+revision. The source used to build the ZIP lives in a separate workspace.
+
+Keep existing tags and ZIPs unchanged. For new releases, commit both catalog files first,
+then tag that commit and upload the ZIP. Do not add exceptions to the historical mapping.
+
+From a full Git clone with tags, run the following checks with Python 3.10 or newer.
+The optional ZIP check reads local archives named `<package-id>-<version>.zip` for every
+published release. It checks that Unity assets keep their GUIDs at the same package path
+across versions. A file can move with its `.meta`. It also checks GUID and assembly name
+collisions among the latest stable packages, including builds with SemVer metadata.
+
+```sh
+git fetch --tags
+python3 -m unittest discover -s tools
+python3 tools/check_release_records.py
+python3 tools/check_release_records.py --zip-dir /path/to/release-zips
+```
+
+The commands above use local data after fetching the tags. In CI,
+`python3 tools/check_catalog.py --base origin/main` compares against the base commit,
+verifies the historical records and new tags, and checks the published downloads.
+Use `--zip-dir` with that command to supply local archives, with downloads for missing ZIPs.
+
+## Build workspace
+
+The builder `tools/build_vpm.py`, build inputs, metadata snapshots and the verification project
+live in the external `VRC_Tools` workspace. The builder produces `dist-ready/` there.
 For read-only verification and `.meta` fallback it uses the first existing copy in this order:
 `MCP Project/Packages/com.jenitool.<tool>`, `MCP Project/Packages/com.suzuki-y0.jeni.<tool>`,
 then `MCP Project/Assets/Jeni_tool/<tool>`. As of 2026-11-25 the MCP Project still uses the
 legacy `com.suzuki-y0.jeni.*` embedded package IDs; the builder reports the resolved location
 and does not migrate, rename, or edit the project. Missing `.meta` GUIDs are taken from the
 resolved copy or from `metadata/`.
-It writes only to `dist-ready/`; it never edits or synchronizes the Unity project.
-The public index currently publishes 12 package IDs and 68 versions after
-retiring standalone package 10 (`liltoon-preset-applicator`) and the pre-unified
-`liltoon-material-override` `0.1.x` releases.
-
-```powershell
-# Build a release for one non-retired package:
-python tools/build_vpm.py --out dist-ready --package orbit --version 0.2.0
-python tools/verify_vpm.py dist-ready
-# A later release preserves all older non-retired index entries.
-```
+The builder leaves the Unity project unchanged.
 
 Each ZIP has a deterministic timestamp and is refused if the same package
 version already exists with different bytes. `dist-ready/index.json` is shaped for
@@ -32,29 +88,13 @@ the Avatar Root configuration while leaving existing Scene/Prefab assets untouch
 Scene apply remains the explicit alternative before Scene Preview checks the lilToon package automatically.
 Standalone package 10 is retired and has no public index entries.
 
-The source-side static audit and staged Unity acceptance plan are documented in
-[`TOOL_STATIC_AUDIT.md`](TOOL_STATIC_AUDIT.md).
-
-## Current versions (2026-12-24)
-
-| Package | Latest |
-|---|---|
-| avatar-prefab-material-exporter | 0.1.2 |
-| avatar-reactive-motion | 0.1.4 |
-| avatar-variant-integrator | 0.1.5 |
-| avatar-y-offset | 0.1.5 |
-| cigarette | 0.1.2 |
-| eye-texture-adapter | 0.2.0 |
-| face-tracking-blendshape-composer | 0.1.6 |
-| facetra-prefab-exporter | 0.1.3 |
-| liltoon-material-override | 0.2.11 |
-| magic-ray | 0.1.5 |
-| mesh-deform-editor | 0.1.1 |
-| orbit | 0.2.4 |
+The [September 2026 audit](TOOL_STATIC_AUDIT.md) describes the catalog at the time of the audit.
+Use [index.json](index.json) or your package manager for the versions available today.
 
 ## Release notes
 
 - **2026-12-24:** `eye-texture-adapter@0.2.0`. Redesigned around mesh-measured eye dimension tables (center, 96-ray rim distances, UV) and unified into a single screen where project avatars, 10 bundled avatar profiles, and manual profiles are picked from the same list. Supports three pupil transfer modes, includes the source avatar name in saved PNG filenames, and fixes manual profile editing and selection-clearing issues.
+- **2026-12-06:** `face-tracking-blendshape-composer@0.1.7` was [added to the catalog](https://github.com/szyey/jeni-tools-vpm/commit/58e6c57d784b6b146427bf38bf75c968b9278f87).
 - **2026-11-27:** `eye-texture-adapter@0.1.7`. The tool is one tabbed window (Profile Maker and Transform) that opens on Profile Maker.
   Profiles start from a two-eye or a one-eye texture; after the first eye, the second is mirrored by shape with or without adjusting.
   Explanations are shorter and the save hint names the unfinished eye. Includes the 0.1.6 fix for warp meshes not being drawn.
@@ -95,21 +135,6 @@ The source-side static audit and staged Unity acceptance plan are documented in
 - **2026-10-03:** maintenance release of every package with bug fixes and a Japanese UI cleanup
   (notably Avatar Variant Integrator analysis and Cigarette controller persistence).
 
-## VCC install
-
-1. In VCC or ALCOM, open `Settings > Packages > Add Repository`.
-2. Add `https://raw.githubusercontent.com/szyey/jeni-tools-vpm/main/index.json`.
-3. Add the Jeni package you want to the project. Use the green update arrow when a newer release is available.
-
-ALCOM and VCC share the repository list. After adding the URL once, use ALCOM's
-project manager to install or update the package versions; the latest unified lilToon
-release is `com.jenitool.liltoon-material-override@0.2.11`. Since `0.2.0`, Orbit contains only
-the Orbit Asset Generator; Eye Wobble moved to Avatar Reactive Motion. The generic package menus use English,
-descriptive paths under `Tools/Jeni Tools` (with matching
-`GameObject`, `Assets/Create`, and `Jeni Tools` component roots where applicable).
-
-Register the NDMF, Modular Avatar, lilToon, and other external repositories in each project as needed.
-
 ## lilToon package 9/10 integration
 
 `com.jenitool.liltoon-material-override@0.2.11` is the canonical unified
@@ -136,6 +161,27 @@ under the current or legacy package IDs. The public index contains 12 package ID
 the package 10 retirement. The empty EyeWobble folder is excluded because the canonical
 implementation is in Avatar Reactive Motion. Outline, QVPenSigner, URLDisplay, and Cazalis are separate future work.
 
-Before switching an existing project, back up and remove its old
-`Assets/Jeni_tool/<tool>` copy manually. No `legacyFolders` deletion is emitted,
-so installing a package cannot silently delete user assets.
+VPM does not remove the old manual installation. Check the copy for duplicate scripts
+before opening Unity.
+
+## Release checklist
+
+1. Build in the external source workspace. Record its source revision and the
+   build tooling used in the GitHub release notes.
+2. Add the new ID/version to `index.json` and `release-manifest.json`. Before
+   publishing, run `python3 tools/check_catalog.py --zip-dir /path/to/built/zips`.
+   The verifier uses published ZIPs for versions not present in that directory.
+3. Commit the catalog entries before creating the `<package-id>-<version>` tag.
+   Publish the ZIP on that tag before merging the catalog PR so CI can verify
+   both the tag and the public download. Keep existing version entries and ZIP
+   bytes unchanged; if the bytes change, publish a new version.
+4. Verify installation and Unity import/build in a fresh project. The catalog
+   check does not replace Unity testing.
+
+The [historical mapping](#finding-the-catalog-revision-for-a-release) covers the
+first 16 tags. Leave their tag targets, ZIPs and catalog entries in place.
+
+## Usage terms
+
+This repository does not state license terms for its downloads. Contact the
+maintainer to confirm the terms that apply before redistributing or modifying them.
